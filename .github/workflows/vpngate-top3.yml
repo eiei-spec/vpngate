@@ -2,7 +2,7 @@ name: VPN Gate Alive Top3 Per Country
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Fetch, TCP-probe, and export top 3 per country
+      - name: Fetch, TCP-probe, export top 3 per country, and pack all-alive.zip
         run: |
           python3 - <<'EOF'
           import base64
@@ -36,6 +36,7 @@ jobs:
           import socket
           import time
           import urllib.request
+          import zipfile
           from collections import defaultdict
           from pathlib import Path
 
@@ -51,7 +52,7 @@ jobs:
           def fetch_rows():
               req = urllib.request.Request(
                   API_URL,
-                  headers={"User-Agent": "Mozilla/5.0 (compatible; vpngate-prober/1.1)"},
+                  headers={"User-Agent": "Mozilla/5.0 (compatible; vpngate-prober/1.2)"},
               )
               with urllib.request.urlopen(req, timeout=40) as resp:
                   raw = resp.read().decode("utf-8", errors="replace")
@@ -191,12 +192,34 @@ jobs:
               print("0 TCP-alive nodes across all countries; aborting publish to keep last good release")
               raise SystemExit(1)
 
-          (STAGE_DIR / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+          index_path = STAGE_DIR / "index.json"
+          index_path.write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+
+          # 1) 打包全量（含兜底节点）
+          with zipfile.ZipFile(STAGE_DIR / "all-countries.zip", "w", compression=zipfile.ZIP_DEFLATED) as zf_all:
+              zf_all.write(index_path, arcname="index.json")
+              for p in sorted((STAGE_DIR / "by_country").rglob("*.ovpn")):
+                  zf_all.write(p, arcname=str(p.relative_to(STAGE_DIR / "by_country")))
+
+          # 2) 打包纯活节点（仅收录 TCP 实测建连成功的国家与节点，手机/电脑首选这个）
+          alive_files = 0
+          with zipfile.ZipFile(STAGE_DIR / "all-alive.zip", "w", compression=zipfile.ZIP_DEFLATED) as zf_alive:
+              zf_alive.write(index_path, arcname="index.json")
+              for cc, info in sorted(index["countries"].items()):
+                  if info.get("alive_count", 0) <= 0:
+                      continue
+                  for item in info.get("top", []):
+                      if not item.get("alive"):
+                          continue
+                      src = STAGE_DIR / item["file"]
+                      if src.exists():
+                          zf_alive.write(src, arcname=f"{cc}/{src.name}")
+                          alive_files += 1
 
           if FINAL_DIR.exists():
               shutil.rmtree(FINAL_DIR)
           STAGE_DIR.rename(FINAL_DIR)
-          print(f"Exported {len(index['countries'])} countries (alive={total_alive}) to {FINAL_DIR}/")
+          print(f"Exported {len(index['countries'])} countries (alive={total_alive}, zip_alive_files={alive_files}) to {FINAL_DIR}/")
           EOF
 
       - name: Sync dist to gh-pages branch
