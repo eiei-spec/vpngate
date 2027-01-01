@@ -1,0 +1,226 @@
+name: VPN Gate Alive Top3 Per Country
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vpngate-top3
+  cancel-in-progress: true
+
+jobs:
+  probe-and-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch, TCP-probe, and export top 3 per country
+        run: |
+          python3 - <<'EOF'
+          import base64
+          import concurrent.futures
+          import csv
+          import io
+          import json
+          import re
+          import shutil
+          import socket
+          import time
+          import urllib.request
+          from collections import defaultdict
+          from pathlib import Path
+
+          API_URL = "https://www.vpngate.net/api/iphone/"
+          CANDIDATES_PER_COUNTRY = 15
+          TOP_K = 3
+          TIMEOUT_S = 2.5
+          WORKERS = 48
+
+          FINAL_DIR = Path("dist")
+          STAGE_DIR = Path(".vpngate_stage")
+
+          def fetch_rows():
+              req = urllib.request.Request(
+                  API_URL,
+                  headers={"User-Agent": "Mozilla/5.0 (compatible; vpngate-prober/1.1)"},
+              )
+              with urllib.request.urlopen(req, timeout=40) as resp:
+                  raw = resp.read().decode("utf-8", errors="replace")
+              lines = [ln for ln in raw.splitlines() if ln.strip() and not ln.startswith("*")]
+              if not lines:
+                  return []
+              if lines[0].startswith("#"):
+                  lines[0] = lines[0][1:]
+              return list(csv.DictReader(io.StringIO("\n".join(lines))))
+
+          def parse_ovpn(ovpn_bytes: bytes, fallback_ip: str):
+              text = ovpn_bytes.decode("utf-8", errors="replace")
+              proto = "tcp"
+              m_proto = re.search(r"(?im)^\s*proto\s+(tcp|udp)", text)
+              if m_proto:
+                  proto = m_proto.group(1).lower()
+              remotes = re.findall(r"(?im)^\s*remote\s+(\S+)\s+(\d+)", text)
+              if remotes:
+                  host, port = remotes[0][0], int(remotes[0][1])
+              else:
+                  host, port = fallback_ip, 1194
+              return proto, host, port
+
+          def probe_tcp(node):
+              if node["proto"] != "tcp":
+                  return False, None
+              host, port = node["host"], node["port"]
+              start = time.monotonic()
+              try:
+                  with socket.create_connection((host, port), timeout=TIMEOUT_S):
+                      rtt = (time.monotonic() - start) * 1000.0
+                      return True, round(rtt, 1)
+              except Exception:
+                  return False, None
+
+          rows = fetch_rows()
+          if not rows:
+              print("API returned empty; aborting publish")
+              raise SystemExit(1)
+
+          grouped = defaultdict(list)
+          for r in rows:
+              cc = (r.get("CountryShort") or "").strip().upper()
+              b64 = (r.get("OpenVPN_ConfigData_Base64") or "").strip()
+              ip = (r.get("IP") or "").strip()
+              if not cc or not b64 or not ip:
+                  continue
+              # 过滤掉 CSV 错位导致多余列落入 None 键的脏行
+              if None in r and any(v for v in r[None] if v and v.strip()):
+                  continue
+              b64_clean = re.sub(r"\s+", "", b64)
+              b64_clean += "=" * ((4 - len(b64_clean) % 4) % 4)
+              try:
+                  ovpn_bytes = base64.b64decode(b64_clean, validate=False)
+              except Exception:
+                  continue
+              if b"client" not in ovpn_bytes and b"dev " not in ovpn_bytes:
+                  continue
+              try:
+                  csv_ping = int((r.get("Ping") or "999999").strip())
+              except ValueError:
+                  csv_ping = 999999
+              try:
+                  score = int((r.get("Score") or "0").strip())
+              except ValueError:
+                  score = 0
+              proto, host, port = parse_ovpn(ovpn_bytes, ip)
+              grouped[cc].append({
+                  "cc": cc,
+                  "ip": ip,
+                  "host": host,
+                  "port": port,
+                  "proto": proto,
+                  "csv_ping": csv_ping,
+                  "score": score,
+                  "ovpn": ovpn_bytes,
+              })
+
+          if not grouped:
+              print("No valid nodes parsed; aborting publish")
+              raise SystemExit(1)
+
+          to_probe = []
+          for cc, items in grouped.items():
+              items.sort(key=lambda x: (0 if x["proto"] == "tcp" else 1, x["csv_ping"], -x["score"]))
+              to_probe.extend(items[:CANDIDATES_PER_COUNTRY])
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as ex:
+              futures = {ex.submit(probe_tcp, n): n for n in to_probe}
+              for fut in concurrent.futures.as_completed(futures):
+                  n = futures[fut]
+                  alive, rtt = fut.result()
+                  n["alive"] = alive
+                  n["rtt_ms"] = rtt
+
+          if STAGE_DIR.exists():
+              shutil.rmtree(STAGE_DIR)
+          (STAGE_DIR / "by_country").mkdir(parents=True, exist_ok=True)
+
+          index = {"generated_at_epoch": int(time.time()), "countries": {}}
+          total_alive = 0
+
+          for cc, items in sorted(grouped.items()):
+              candidates = items[:CANDIDATES_PER_COUNTRY]
+              alive_items = [x for x in candidates if x["alive"] and x["rtt_ms"] is not None]
+              alive_items.sort(key=lambda x: (x["rtt_ms"], x["csv_ping"]))
+              total_alive += len(alive_items)
+
+              fallback_items = [x for x in candidates if x not in alive_items]
+              fallback_items.sort(key=lambda x: (0 if x["proto"] == "tcp" else 1, x["csv_ping"], -x["score"]))
+
+              picked = (alive_items + fallback_items)[:TOP_K]
+              c_dir = STAGE_DIR / "by_country" / cc
+              c_dir.mkdir(parents=True, exist_ok=True)
+
+              entries = []
+              for i, item in enumerate(picked, 1):
+                  fname = f"top{i}.ovpn"
+                  (c_dir / fname).write_bytes(item["ovpn"])
+                  entries.append({
+                      "rank": i,
+                      "file": f"by_country/{cc}/{fname}",
+                      "ip": item["ip"],
+                      "host": item["host"],
+                      "port": item["port"],
+                      "proto": item["proto"],
+                      "alive": item["alive"],
+                      "rtt_ms": item["rtt_ms"],
+                      "csv_ping_ms": item["csv_ping"],
+                  })
+              index["countries"][cc] = {
+                  "probed": len(candidates),
+                  "alive_count": len(alive_items),
+                  "top": entries,
+              }
+
+          if total_alive == 0:
+              print("0 TCP-alive nodes across all countries; aborting publish to keep last good release")
+              raise SystemExit(1)
+
+          (STAGE_DIR / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+
+          if FINAL_DIR.exists():
+              shutil.rmtree(FINAL_DIR)
+          STAGE_DIR.rename(FINAL_DIR)
+          print(f"Exported {len(index['countries'])} countries (alive={total_alive}) to {FINAL_DIR}/")
+          EOF
+
+      - name: Sync dist to gh-pages branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf /tmp/gh-pages-deploy
+          cp -r dist /tmp/gh-pages-deploy
+
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages:refs/remotes/origin/gh-pages
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+          fi
+
+          find . -maxdepth 1 ! -name '.git' ! -name '.github' -exec rm -rf {} +
+          cp -r /tmp/gh-pages-deploy/* .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+            exit 0
+          fi
+          git commit -m "chore: update tcp-alive top3 ovpn $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push origin HEAD:refs/heads/gh-pages
