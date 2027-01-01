@@ -1,98 +1,115 @@
 {
-  "generated_at_epoch": 1798802124,
+  "generated_at_epoch": 1798802141,
   "countries": {
+    "FR": {
+      "probed": 1,
+      "alive_count": 1,
+      "top": [
+        {
+          "rank": 1,
+          "file": "by_country/FR/top1.ovpn",
+          "ip": "45.152.19.83",
+          "host": "45.152.19.83",
+          "port": 992,
+          "proto": "tcp",
+          "alive": true,
+          "rtt_ms": 173.4,
+          "csv_ping_ms": 15
+        }
+      ]
+    },
+    "IT": {
+      "probed": 1,
+      "alive_count": 1,
+      "top": [
+        {
+          "rank": 1,
+          "file": "by_country/IT/top1.ovpn",
+          "ip": "45.89.183.66",
+          "host": "45.89.183.66",
+          "port": 1723,
+          "proto": "tcp",
+          "alive": true,
+          "rtt_ms": 166.8,
+          "csv_ping_ms": 18
+        }
+      ]
+    },
     "JP": {
       "probed": 15,
-      "alive_count": 13,
+      "alive_count": 11,
       "top": [
         {
           "rank": 1,
           "file": "by_country/JP/top1.ovpn",
-          "ip": "219.100.37.212",
-          "host": "219.100.37.212",
-          "port": 443,
+          "ip": "58.87.159.114",
+          "host": "58.87.159.114",
+          "port": 1276,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 96.0,
-          "csv_ping_ms": 8
+          "rtt_ms": 99.6,
+          "csv_ping_ms": 1
         },
         {
           "rank": 2,
           "file": "by_country/JP/top2.ovpn",
-          "ip": "219.100.37.124",
-          "host": "219.100.37.124",
-          "port": 443,
+          "ip": "59.138.123.178",
+          "host": "59.138.123.178",
+          "port": 1460,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 96.1,
-          "csv_ping_ms": 8
+          "rtt_ms": 100.2,
+          "csv_ping_ms": 2
         },
         {
           "rank": 3,
           "file": "by_country/JP/top3.ovpn",
-          "ip": "219.100.37.206",
-          "host": "219.100.37.206",
-          "port": 443,
+          "ip": "90.149.94.71",
+          "host": "90.149.94.71",
+          "port": 1947,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 101.0,
-          "csv_ping_ms": 8
+          "rtt_ms": 100.2,
+          "csv_ping_ms": 2
         }
       ]
     },
     "KR": {
       "probed": 15,
-      "alive_count": 15,
+      "alive_count": 13,
       "top": [
         {
           "rank": 1,
           "file": "by_country/KR/top1.ovpn",
-          "ip": "14.45.26.238",
-          "host": "14.45.26.238",
-          "port": 1579,
+          "ip": "125.143.72.35",
+          "host": "125.143.72.35",
+          "port": 995,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 130.5,
-          "csv_ping_ms": 28
+          "rtt_ms": 121.6,
+          "csv_ping_ms": 23
         },
         {
           "rank": 2,
           "file": "by_country/KR/top2.ovpn",
-          "ip": "183.97.226.15",
-          "host": "183.97.226.15",
+          "ip": "221.163.54.203",
+          "host": "221.163.54.203",
           "port": 995,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 130.7,
-          "csv_ping_ms": 28
+          "rtt_ms": 122.7,
+          "csv_ping_ms": 26
         },
         {
           "rank": 3,
           "file": "by_country/KR/top3.ovpn",
-          "ip": "210.123.205.207",
-          "host": "210.123.205.207",
-          "port": 1377,
+          "ip": "221.146.158.71",
+          "host": "221.146.158.71",
+          "port": 995,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 131.2,
-          "csv_ping_ms": 27
-        }
-      ]
-    },
-    "NL": {
-      "probed": 1,
-      "alive_count": 0,
-      "top": [
-        {
-          "rank": 1,
-          "file": "by_country/NL/top1.ovpn",
-          "ip": "212.69.85.218",
-          "host": "212.69.85.218",
-          "port": 48352,
-          "proto": "udp",
-          "alive": false,
-          "rtt_ms": null,
-          "csv_ping_ms": 1
+          "rtt_ms": 122.7,
+          "csv_ping_ms": 31
         }
       ]
     },
@@ -108,25 +125,25 @@
           "port": 443,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 128.7,
+          "rtt_ms": 101.4,
           "csv_ping_ms": 3
         }
       ]
     },
     "TH": {
       "probed": 4,
-      "alive_count": 3,
+      "alive_count": 2,
       "top": [
         {
           "rank": 1,
           "file": "by_country/TH/top1.ovpn",
-          "ip": "58.136.85.151",
-          "host": "58.136.85.151",
-          "port": 1562,
+          "ip": "49.48.89.179",
+          "host": "49.48.89.179",
+          "port": 1350,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 207.0,
-          "csv_ping_ms": 7
+          "rtt_ms": 190.4,
+          "csv_ping_ms": 11
         },
         {
           "rank": 2,
@@ -136,75 +153,47 @@
           "port": 1684,
           "proto": "tcp",
           "alive": true,
-          "rtt_ms": 208.2,
+          "rtt_ms": 193.1,
           "csv_ping_ms": 9
         },
         {
           "rank": 3,
           "file": "by_country/TH/top3.ovpn",
-          "ip": "182.53.223.173",
-          "host": "182.53.223.173",
-          "port": 1954,
-          "proto": "tcp",
-          "alive": true,
-          "rtt_ms": 241.7,
-          "csv_ping_ms": 17
+          "ip": "27.130.194.237",
+          "host": "27.130.194.237",
+          "port": 1300,
+          "proto": "udp",
+          "alive": false,
+          "rtt_ms": null,
+          "csv_ping_ms": 4
         }
       ]
     },
     "US": {
       "probed": 2,
-      "alive_count": 1,
-      "top": [
-        {
-          "rank": 1,
-          "file": "by_country/US/top1.ovpn",
-          "ip": "64.44.31.151",
-          "host": "64.44.31.151",
-          "port": 443,
-          "proto": "tcp",
-          "alive": true,
-          "rtt_ms": 63.4,
-          "csv_ping_ms": 3
-        },
-        {
-          "rank": 2,
-          "file": "by_country/US/top2.ovpn",
-          "ip": "47.154.181.128",
-          "host": "47.154.181.128",
-          "port": 1912,
-          "proto": "tcp",
-          "alive": false,
-          "rtt_ms": null,
-          "csv_ping_ms": 5
-        }
-      ]
-    },
-    "VN": {
-      "probed": 2,
       "alive_count": 0,
       "top": [
         {
           "rank": 1,
-          "file": "by_country/VN/top1.ovpn",
-          "ip": "123.25.115.213",
-          "host": "123.25.115.213",
-          "port": 1221,
+          "file": "by_country/US/top1.ovpn",
+          "ip": "50.39.199.184",
+          "host": "50.39.199.184",
+          "port": 1442,
           "proto": "tcp",
           "alive": false,
           "rtt_ms": null,
-          "csv_ping_ms": 20
+          "csv_ping_ms": 4
         },
         {
           "rank": 2,
-          "file": "by_country/VN/top2.ovpn",
-          "ip": "1.54.176.41",
-          "host": "1.54.176.41",
-          "port": 65043,
-          "proto": "udp",
+          "file": "by_country/US/top2.ovpn",
+          "ip": "104.246.27.120",
+          "host": "104.246.27.120",
+          "port": 1522,
+          "proto": "tcp",
           "alive": false,
           "rtt_ms": null,
-          "csv_ping_ms": 20
+          "csv_ping_ms": 9
         }
       ]
     }
